@@ -33,7 +33,7 @@
 
 ## Download
 
-Grab the latest files from the **[Releases](../../releases)** page:
+Grab the latest files from the **[Releases](https://github.com/Nhwt666/auto_rotation_global/releases)** page:
 
 | Asset | Platform | What it is |
 |---|---|---|
