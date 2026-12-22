@@ -122,8 +122,8 @@ ios_rotate.js               Experimental UIKit rotation helper for iOS
 auto_rotation.py            Legacy Tkinter GUI (Hướng B/C) — kept for compatibility
 test_auto_rotation.py       Unit tests
 mobile/android/             Android companion app source + build_apk.py (aapt2 + javac + d8 + apksigner, no Gradle)
-mobile/ios/                 iOS SwiftUI WebView app (XcodeGen project.yml + Info.plist)
-.github/workflows/          CI: builds the unsigned iOS IPA on a macOS runner
+mobile/ios/                 iOS companion app sources: SwiftUI/WebView (XcodeGen project.yml) + Objective-C cross-compile variant (objc/main.m)
+.github/workflows/          ci.yml (unit tests on Ubuntu), build-ios-linux.yml (cross-compiles the unsigned iOS IPA), build-ios.yml (optional SwiftUI/XcodeGen macOS build)
 screenshots/                Proof screenshots (FHD / 2K / 4K)
 ```
 
@@ -141,7 +141,7 @@ py -m PyInstaller --noconfirm --onedir --console --name AutoRotationGlobal --add
 py mobile/android/build_apk.py --sdk <ANDROID_SDK> --out dist/AutoRotation-Global-Android.apk
 ```
 
-**iOS IPA:** run the *build-ios* GitHub Actions workflow (macOS runner, XcodeGen + xcodebuild, unsigned). The `Payload/` folder is zipped in a `.ipa`; re-sign with your certificate / AltStore / Sideloadly for installation.
+**iOS IPA:** the released IPA is produced by `.github/workflows/build-ios-linux.yml` on an Ubuntu runner — clang + lld cross-compile `mobile/ios/objc/main.m` (UIKit + WKWebView) against the theos iPhoneOS SDK into an unsigned arm64 bundle (`Payload/AutoRotation.app`, Mach-O magic `cffaedfe`). `.github/workflows/build-ios.yml` is an optional SwiftUI + XcodeGen build for a macOS runner. Re-sign the IPA with your own certificate / AltStore / Sideloadly / ESign to install.
 
 ## Limitations / roadmap
 
