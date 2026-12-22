@@ -9,4 +9,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy pillow opencv-python-headless frida
-      - run: python -m unittest test_auto_rotation -v
+      - run: python -m unittest discover -s tests -v

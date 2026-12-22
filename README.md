@@ -58,8 +58,9 @@ Grab the latest files from the **[Releases](https://github.com/Nhwt666/auto_rota
 ### Command line
 
 ```powershell
-py autorotate_web.py                 # dashboard on 0.0.0.0:8765 (LAN accessible)
-py autorotate_web.py --port 9000 --no-browser
+py src/autorotate_web.py                 # dashboard on 0.0.0.0:8765 (LAN accessible)
+py src/autorotate_web.py --port 9000 --no-browser
+# or: scripts\run_web.bat  /  ./scripts/run_web.sh
 ```
 
 ### Android / iOS app
@@ -114,15 +115,19 @@ Tested on **MuMuPlayer 15 (Android 15, x86_64 + libhoudini)** with *UMA: Unknown
 ## Repository layout
 
 ```
-autorotate_core.py          Cross-platform core: AdbHost/AdbDevice, AndroidController, IosController, resolution presets
-autorotate_web.py           Local dashboard server + JSON API (Python stdlib)
-autorotate_ui.html          Responsive dashboard (desktop + mobile browsers)
-unity_widescreen.js         Frida Unity hook (SafeAreaProvider → 16:9; main-thread Start hook)
-ios_rotate.js               Experimental UIKit rotation helper for iOS
-auto_rotation.py            Legacy Tkinter GUI (Hướng B/C) — kept for compatibility
-test_auto_rotation.py       Unit tests
-mobile/android/             Android companion app source + build_apk.py (aapt2 + javac + d8 + apksigner, no Gradle)
-mobile/ios/                 iOS companion app sources: SwiftUI/WebView (XcodeGen project.yml) + Objective-C cross-compile variant (objc/main.m)
+src/
+  autorotate_core.py        Cross-platform core: AdbHost/AdbDevice, AndroidController, IosController, resolution presets
+  autorotate_web.py         Local dashboard server + JSON API (Python stdlib)
+  autorotate_ui.html        Responsive dashboard (desktop + mobile browsers)
+  unity_widescreen.js       Frida Unity hook (SafeAreaProvider → 16:9; main-thread Start hook)
+  ios_rotate.js             Experimental UIKit rotation helper for iOS
+tests/
+  test_auto_rotation.py     Unit tests (stdlib only, no device required)
+scripts/
+  run_web.bat / run_web.sh  Launchers for the dashboard
+mobile/
+  android/                  Android companion app source, build_apk.py (no Gradle) + release signing keystore
+  ios/                      iOS companion app sources: SwiftUI/WebView (XcodeGen project.yml) + Objective-C cross-compile variant (objc/main.m)
 .github/workflows/          ci.yml (unit tests on Ubuntu), build-ios-linux.yml (cross-compiles the unsigned iOS IPA), build-ios.yml (optional SwiftUI/XcodeGen macOS build)
 screenshots/                Proof screenshots (FHD / 2K / 4K)
 ```
@@ -132,8 +137,10 @@ screenshots/                Proof screenshots (FHD / 2K / 4K)
 **PC (Windows):**
 ```powershell
 pip install -r requirements.txt pyinstaller
-py -m PyInstaller --noconfirm --onedir --console --name AutoRotationGlobal --add-data "unity_widescreen.js;." --add-data "autorotate_ui.html;." --add-data "ios_rotate.js;." --collect-all frida --hidden-import frida autorotate_web.py
+py -m PyInstaller --noconfirm --onedir --console --name AutoRotationGlobal --paths src --add-data "src/unity_widescreen.js;." --add-data "src/autorotate_ui.html;." --add-data "src/ios_rotate.js;." --collect-all frida --hidden-import frida src/autorotate_web.py
 ```
+
+**Tests:** `python -m unittest discover -s tests -v`
 
 **Android APK:**
 ```powershell

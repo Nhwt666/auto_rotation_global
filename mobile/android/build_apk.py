@@ -85,7 +85,8 @@ def main():
     aligned = tmp / 'aligned.apk'
     run([zipalign, '-f', '-p', '4', unaligned, aligned])
     # 6. sign (self-signed release keystore; password: android)
-    ks = REPO / 'work' / 'ar-release.keystore'
+    ks = HERE / 'keystore' / 'ar-release.keystore'
+    ks.parent.mkdir(parents=True, exist_ok=True)
     if not ks.exists():
         keytool = shutil.which('keytool') or 'keytool'
         run([keytool, '-genkeypair', '-keystore', ks, '-storepass', 'android', '-keypass', 'android', '-alias', 'ar', '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-dname', 'CN=AutoRotation, O=AutoRotationGlobal, C=VN'])
