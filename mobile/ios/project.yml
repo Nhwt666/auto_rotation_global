@@ -1,0 +1,28 @@
+name: AutoRotation
+options:
+  bundleIdPrefix: com.nhwt666
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+targets:
+  AutoRotation:
+    type: application
+    platform: iOS
+    sources:
+      - path: AutoRotation
+        excludes:
+          - Info.plist
+    info:
+      path: AutoRotation/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nhwt666.autorotation
+        PRODUCT_NAME: AutoRotation
+        MARKETING_VERSION: "2.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        DEVELOPMENT_TEAM: ""
+        SWIFT_VERSION: "5.0"

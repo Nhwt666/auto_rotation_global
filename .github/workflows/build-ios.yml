@@ -1,0 +1,33 @@
+name: build-ios
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/ios/**'
+      - '.github/workflows/build-ios.yml'
+
+jobs:
+  ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: cd mobile/ios && xcodegen generate
+      - name: Build unsigned IPA (arm64)
+        run: |
+          cd mobile/ios
+          xcodebuild -project AutoRotation.xcodeproj -scheme AutoRotation -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload dist
+          cp -R build/Build/Products/Release-iphoneos/AutoRotation.app Payload/
+          zip -r ../../dist/AutoRotation-Global-iOS-unsigned.ipa Payload
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoRotation-Global-iOS-unsigned
+          path: dist/AutoRotation-Global-iOS-unsigned.ipa
+          if-no-files-found: error

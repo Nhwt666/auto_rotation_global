@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Rotation · Global</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,'Segoe UI',Roboto,Arial,sans-serif;background:#0f1218;color:#e6e9ef}
+header{padding:22px 18px 6px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:24px;letter-spacing:.2px}h1 span{color:#7dd3fc;font-weight:600}
+header p{margin:6px 0 0;color:#8b95a5}
+main{max-width:1100px;margin:0 auto;padding:14px 18px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:#171c25;border:1px solid #263040;border-radius:14px;padding:16px}
+.card h2{margin:0 0 10px;font-size:16px}.card h2 small{font-weight:400;color:#8b95a5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+select{flex:1;min-width:180px;padding:9px 10px;border-radius:9px;border:1px solid #334155;background:#0e141d;color:#e6e9ef}
+button{padding:10px 14px;border-radius:10px;border:1px solid #334155;background:#202a38;color:#e6e9ef;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:linear-gradient(135deg,#2563eb,#3b82f6);border-color:#2563eb}
+button.teal{background:linear-gradient(135deg,#0f766e,#14b8a6);border-color:#0f766e}
+button.purple{background:linear-gradient(135deg,#6d28d9,#8b5cf6);border-color:#6d28d9}
+.status{font-size:13px;color:#a9b4c4;background:#0e141d;border:1px solid #223047;border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+.status b{color:#e6e9ef}.ok{color:#4ade80}.warn{color:#fbbf24}.err{color:#f87171}
+fieldset{border:1px solid #2a3648;border-radius:10px;margin:10px 0;padding:8px 12px}
+legend{color:#8b95a5;font-size:12px;padding:0 4px}
+label.opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
+label.opt small{display:block;color:#8b95a5}
+.job{margin-top:10px;padding:9px 11px;border-radius:9px;font-weight:600;display:none}
+.job.show{display:block}.job.run{background:#1e293b;color:#93c5fd}.job.good{background:#052e16;color:#86efac}.job.bad{background:#3b0a0a;color:#fca5a5}
+.logs{grid-column:1/-1}pre#logs{margin:0;max-height:210px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:#9fb3c8;white-space:pre-wrap;word-break:break-word}
+.hint{color:#8b95a5;font-size:12px;margin:6px 0 0}
+</style></head><body>
+<header><h1>⟳ Auto Rotation <span>Global</span></h1>
+<p>Chơi game màn hình dọc ở màn ngang full 16:9 — PC giả lập, Android &amp; iOS. <button id="quitBtn" style="float:right;padding:4px 10px;font-size:12px">Tắt tool</button></p></header>
+<main>
+<section class="card" id="androidCard">
+  <h2>PC giả lập &amp; Android <small>— ADB + Frida</small></h2>
+  <div class="row"><select id="deviceSel"></select><button id="refreshBtn">Quét lại</button></div>
+  <div id="status" class="status">Đang kết nối…</div>
+  <div class="row"><label for="resSel" style="color:#8b95a5">Độ phân giải render:</label><select id="resSel"></select></div>
+  <p class="hint">2K/4K là render thật (wm size + density), không phải phóng to ảnh. Tool sẽ cold-restart game để Unity nhận độ phân giải mới.</p>
+  <fieldset><legend>CHẾ ĐỘ CHUYỂN NGANG</legend>
+    <label class="opt"><input type="radio" name="mode" value="hook" checked><span><b>Toàn màn hình 16:9 — Unity hook</b><small>Deep hook (SafeAreaProvider) + cold launch. Khuyến nghị. Cần root/adb root + frida-server.</small></span></label>
+    <label class="opt"><input type="radio" name="mode" value="safe"><span><b>An toàn — chỉ xoay OS</b><small>Cold launch 1920×1080, không can thiệp game. Hợp với game đã tự giãn full ngang.</small></span></label>
+  </fieldset>
+  <div class="row"><button id="landBtn" class="primary">↻ Chuyển Sang Ngang</button><button id="portBtn" class="teal">↺ Về Dọc</button></div>
+  <div id="job" class="job"></div>
+</section>
+<section class="card" id="iosCard">
+  <h2>iPhone / iPad <small>— Frida USB (jailbreak, thử nghiệm)</small></h2>
+  <div class="row"><button id="iosScanBtn">Quét app iOS</button><input type="checkbox" id="iosRotateOs"><label for="iosRotateOs">Xoay OS (thử nghiệm)</label></div>
+  <div class="row"><select id="iosSel"><option value="">— chưa quét —</option></select></div>
+  <div class="row"><button id="iosAttachBtn" class="purple">Gắn hook Unity 16:9</button><button id="iosDetachBtn">Gỡ hook</button></div>
+  <div id="iosStatus" class="status">Cần iPhone/iPad đã jailbreak có Frida (frida-server chạy qua USB), cắm vào PC.</div>
+  <p class="hint">iOS chưa có lệnh <code>wm</code>: hook Unity chỉ có tác dụng với game dùng SafeAreaProvider; “Xoay OS” là hook UIKit thử nghiệm (chưa kiểm chứng trên phần cứng).</p>
+</section>
+<section class="card logs"><h2>Nhật ký</h2><pre id="logs"></pre></section>
+</main>
+<script>
+let state=null, modeVal='hook';
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function api(path,body){try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});return await r.json()}catch(e){return {ok:false,message:String(e)}}}
+function fillDevices(devs,serial){
+  const sel=$('deviceSel'); const cur=serial||sel.value;
+  sel.innerHTML=devs.map(d=>'<option value="'+esc(d.serial)+'">'+esc(d.serial)+(d.model?' · '+esc(d.model):'')+(d.android?' · Android '+esc(d.android):'')+'</option>').join('')||'<option value="">— chưa thấy thiết bị —</option>';
+  if(cur && devs.some(d=>d.serial===cur)) sel.value=cur;
+}
+function fillIos(s){
+  const apps=s.ios.apps||[]; const sel=$('iosSel'); const cur=sel.value;
+  sel.innerHTML=apps.map(a=>'<option value="'+esc(a.pid)+'">'+esc(a.name)+' ('+esc(a.identifier)+')</option>').join('')||'<option value="">— chưa thấy app —</option>';
+  if(cur && apps.some(a=>String(a.pid)===cur)) sel.value=cur;
+  let t=''; if(s.ios.error) t+='<span class="warn">'+esc(s.ios.error)+'</span>';
+  if(s.ios.attached){const a=s.ios.attached; t+='Đang hook: <b>'+esc(a.name||a.identifier)+'</b> (pid '+a.pid+')';}
+  if(!s.ios.available) t='Chưa cài gói Python frida.';
+  $('iosStatus').innerHTML=t||'Chưa gắn hook iOS.';
+}
+function render(){
+  const s=state; if(!s) return;
+  fillDevices(s.devices||[], s.serial);
+  const a=s.android; let h='';
+  if(!a){h='<span class="warn">Chưa chọn thiết bị Android.</span>';}
+  else {
+    h+='<b>'+esc(a.model||a.serial)+'</b> · Android '+esc(a.android_version||'?')+' · root '+(a.root?'<span class="ok">✓</span>':'<span class="warn">✗</span>')+' · frida-server '+(a.frida_running?'<span class="ok">✓</span>':(a.frida_server_present?'<span class="warn">chưa chạy</span>':'<span class="err">thiếu file</span>'))+'\n';
+    if(!a.ok) h+='<span class="err">'+esc(a.error||'ADB lỗi')+'</span>';
+    else{
+      const sz=a.current_size?a.current_size.join('×'):'?';
+      h+='Màn: <b>'+sz+'</b> · '+(a.landscape?'<span class="ok">NGANG</span>':'<span class="warn">DỌC</span>')+' · Game: <b>'+esc(a.package||'-')+'</b>\n';
+      const hk=a.hook;
+      h+='Hook Unity: '+(hk.active?'<span class="ok">ĐANG BẬT</span> (pid '+hk.pid+', realm '+esc(hk.realm)+', patched '+hk.patched+')':'<span class="warn">tắt</span>');
+      if(hk.events && hk.events.length){h+='\n• '+hk.events.map(e=>esc(e.event)+(e.message?': '+esc(e.message):'')).join('\n• ');}
+    }
+  }
+  $('status').innerHTML=h;
+  if(s.resolutions && $('resSel').options.length!==s.resolutions.length){ $('resSel').innerHTML=s.resolutions.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.label)+'</option>').join(''); }
+  const j=s.job||{}; const jb=$('job');
+  jb.className='job'+(j.running?' show run':(j.ok===true?' show good':(j.ok===false?' show bad':'')));
+  jb.textContent=j.running?('⏳ '+j.message):(j.message||'');
+  $('landBtn').disabled=!!j.running || !a; $('portBtn').disabled=!!j.running || !a; $('resSel').disabled=!!j.running;
+  $('refreshBtn').disabled=!!j.running; $('deviceSel').disabled=!!j.running;
+  fillIos(s);
+  $('iosAttachBtn').disabled=!s.ios.apps.length; $('iosDetachBtn').disabled=!s.ios.attached;
+  const lg=$('logs'); lg.textContent=(s.logs||[]).join('\n')||'(trống)'; lg.scrollTop=lg.scrollHeight;
+}
+async function refresh(){try{const r=await fetch('/api/state');state=await r.json();render()}catch(e){$('status').textContent='Mất kết nối tới tool: '+e}}
+$('refreshBtn').onclick=async()=>{await api('/api/refresh');await refresh()};
+$('deviceSel').onchange=async()=>{await api('/api/select',{serial:$('deviceSel').value});await refresh()};
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{modeVal=document.querySelector('input[name=mode]:checked').value});
+$('landBtn').onclick=async()=>{const res=await api('/api/landscape',{mode:modeVal,serial:$('deviceSel').value,resolution:$('resSel').value||'1080p'});if(!res.ok){$('job').className='job show bad';$('job').textContent=res.message||'Lỗi'}await refresh()};
+$('portBtn').onclick=async()=>{const res=await api('/api/portrait',{serial:$('deviceSel').value});if(!res.ok){$('job').className='job show bad';$('job').textContent=res.message||'Lỗi'}await refresh()};
+$('iosScanBtn').onclick=async()=>{await api('/api/ios/apps');await refresh()};
+$('iosAttachBtn').onclick=async()=>{const pid=parseInt($('iosSel').value,10);if(!pid)return;const apps=(state&&state.ios.apps)||[];const a=apps.find(x=>x.pid===pid)||{};const res=await api('/api/ios/attach',{pid,identifier:a.identifier||'',name:a.name||'',rotate_os:$('iosRotateOs').checked});if(!res.ok){$('iosStatus').innerHTML='<span class="err">'+esc(res.message)+'</span>'}await refresh()};
+$('iosDetachBtn').onclick=async()=>{await api('/api/ios/detach');await refresh()};
+$('quitBtn').onclick=async()=>{if(confirm('Tắt Auto Rotation? Hook sẽ được gỡ.')){try{await fetch('/api/quit',{method:'POST'})}catch(e){}document.body.innerHTML='<p style=\'padding:24px\'>Đã tắt Auto Rotation. Có thể đóng tab này.</p>'}};
+refresh(); setInterval(refresh,1500);
+</script></body></html>
