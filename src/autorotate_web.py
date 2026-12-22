@@ -312,6 +312,13 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "not found"}, 404)
 
 
+def browser_url(host, port):
+    """URL to open in a local browser.  0.0.0.0 / :: are bind addresses, not browsable on Windows."""
+    if host in ("0.0.0.0", "::", "", "localhost"):
+        return f"http://127.0.0.1:{port}/"
+    return f"http://{host}:{port}/"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Auto Rotation v2 web dashboard")
     ap.add_argument("--host", default="0.0.0.0")
@@ -320,7 +327,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     Handler.runtime = Runtime()
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
-    url = f"http://{args.host}:{args.port}/"
+    url = browser_url(args.host, args.port)
     try:
         print("Auto Rotation v2 - " + url, flush=True)
         print("  Local: http://127.0.0.1:%d/" % args.port, flush=True)

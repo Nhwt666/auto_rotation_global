@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 import autorotate_core as core
+import autorotate_web as web
 
 
 class TestParsing(unittest.TestCase):
@@ -66,6 +67,12 @@ class TestAssets(unittest.TestCase):
         html = (ROOT / "src" / "autorotate_ui.html").read_text(encoding="utf-8")
         self.assertIn("resSel", html)
         self.assertIn("/api/landscape", html)
+
+    def test_browser_url_never_uses_bind_all_address(self):
+        self.assertEqual(web.browser_url("0.0.0.0", 8765), "http://127.0.0.1:8765/")
+        self.assertEqual(web.browser_url("::", 8765), "http://127.0.0.1:8765/")
+        self.assertEqual(web.browser_url("127.0.0.1", 8765), "http://127.0.0.1:8765/")
+        self.assertEqual(web.browser_url("192.168.1.10", 9000), "http://192.168.1.10:9000/")
 
     def test_mobile_sources_present(self):
         self.assertTrue((ROOT / "mobile" / "android" / "AndroidManifest.xml").exists())
