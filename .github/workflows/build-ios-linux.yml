@@ -1,0 +1,48 @@
+name: build-ios-linux
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/ios/objc/**'
+      - '.github/workflows/build-ios-linux.yml'
+
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang / lld / zip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld zip unzip
+          clang --version | head -2
+      - name: Fetch iPhoneOS SDK (theos/sdks)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
+          cd /tmp/sdks
+          git sparse-checkout set $(git ls-tree --name-only HEAD | grep '^iPhoneOS' | sort -V | tail -1)
+          ls -d /tmp/sdks/iPhoneOS*.sdk
+      - name: Cross-compile arm64 iOS binary
+        run: |
+          cd mobile/ios/objc
+          SDK=$(ls -d /tmp/sdks/iPhoneOS*.sdk | sort -V | tail -1)
+          echo "Using SDK: $SDK"
+          clang -target arm64-apple-ios15.0 -isysroot "$SDK" -fobjc-arc -O2 \
+            -framework UIKit -framework WebKit -framework Foundation \
+            -fuse-ld=lld -Wl,-platform_version,ios,15.0,15.0 \
+            -o AutoRotation main.m
+          file AutoRotation
+          mkdir -p Payload/AutoRotation.app
+          cp AutoRotation Payload/AutoRotation.app/AutoRotation
+          cp ../AutoRotation/Info.plist Payload/AutoRotation.app/Info.plist
+          printf 'APPL????' > Payload/AutoRotation.app/PkgInfo
+          chmod +x Payload/AutoRotation.app/AutoRotation
+          mkdir -p ../../../dist
+          zip -r ../../../dist/AutoRotation-Global-iOS-unsigned.ipa Payload
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoRotation-Global-iOS-unsigned
+          path: dist/AutoRotation-Global-iOS-unsigned.ipa
+          if-no-files-found: error
