@@ -1,116 +1,1194 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auto Rotation · Global</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090c12">
+<title>Auto Rotation Global</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,'Segoe UI',Roboto,Arial,sans-serif;background:#0f1218;color:#e6e9ef}
-header{padding:22px 18px 6px;max-width:1100px;margin:0 auto}
-h1{margin:0;font-size:24px;letter-spacing:.2px}h1 span{color:#7dd3fc;font-weight:600}
-header p{margin:6px 0 0;color:#8b95a5}
-main{max-width:1100px;margin:0 auto;padding:14px 18px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:860px){main{grid-template-columns:1fr}}
-.card{background:#171c25;border:1px solid #263040;border-radius:14px;padding:16px}
-.card h2{margin:0 0 10px;font-size:16px}.card h2 small{font-weight:400;color:#8b95a5}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-select{flex:1;min-width:180px;padding:9px 10px;border-radius:9px;border:1px solid #334155;background:#0e141d;color:#e6e9ef}
-button{padding:10px 14px;border-radius:10px;border:1px solid #334155;background:#202a38;color:#e6e9ef;font-weight:600;cursor:pointer}
-button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:linear-gradient(135deg,#2563eb,#3b82f6);border-color:#2563eb}
-button.teal{background:linear-gradient(135deg,#0f766e,#14b8a6);border-color:#0f766e}
-button.purple{background:linear-gradient(135deg,#6d28d9,#8b5cf6);border-color:#6d28d9}
-.status{font-size:13px;color:#a9b4c4;background:#0e141d;border:1px solid #223047;border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
-.status b{color:#e6e9ef}.ok{color:#4ade80}.warn{color:#fbbf24}.err{color:#f87171}
-fieldset{border:1px solid #2a3648;border-radius:10px;margin:10px 0;padding:8px 12px}
-legend{color:#8b95a5;font-size:12px;padding:0 4px}
-label.opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
-label.opt small{display:block;color:#8b95a5}
-.job{margin-top:10px;padding:9px 11px;border-radius:9px;font-weight:600;display:none}
-.job.show{display:block}.job.run{background:#1e293b;color:#93c5fd}.job.good{background:#052e16;color:#86efac}.job.bad{background:#3b0a0a;color:#fca5a5}
-.logs{grid-column:1/-1}pre#logs{margin:0;max-height:210px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;color:#9fb3c8;white-space:pre-wrap;word-break:break-word}
-.hint{color:#8b95a5;font-size:12px;margin:6px 0 0}
-</style></head><body>
-<header><h1>⟳ Auto Rotation <span>Global</span></h1>
-<p>Chơi game màn hình dọc ở màn ngang full 16:9 — PC giả lập, Android &amp; iOS. <button id="quitBtn" style="float:right;padding:4px 10px;font-size:12px">Tắt tool</button></p></header>
-<main>
-<section class="card" id="androidCard">
-  <h2>PC giả lập &amp; Android <small>— ADB + Frida</small></h2>
-  <div class="row"><select id="deviceSel"></select><button id="refreshBtn">Quét lại</button></div>
-  <div id="status" class="status">Đang kết nối…</div>
-  <div class="row"><label for="resSel" style="color:#8b95a5">Độ phân giải render:</label><select id="resSel"></select></div>
-  <p class="hint">2K/4K là render thật (wm size + density), không phải phóng to ảnh. Tool sẽ cold-restart game để Unity nhận độ phân giải mới.</p>
-  <fieldset><legend>CHẾ ĐỘ CHUYỂN NGANG</legend>
-    <label class="opt"><input type="radio" name="mode" value="hook" checked><span><b>Toàn màn hình 16:9 — Unity hook</b><small>Deep hook (SafeAreaProvider) + cold launch. Khuyến nghị. Cần root/adb root + frida-server.</small></span></label>
-    <label class="opt"><input type="radio" name="mode" value="safe"><span><b>An toàn — chỉ xoay OS</b><small>Cold launch 1920×1080, không can thiệp game. Hợp với game đã tự giãn full ngang.</small></span></label>
-  </fieldset>
-  <div class="row"><button id="landBtn" class="primary">↻ Chuyển Sang Ngang</button><button id="portBtn" class="teal">↺ Về Dọc</button></div>
-  <div id="job" class="job"></div>
-</section>
-<section class="card" id="iosCard">
-  <h2>iPhone / iPad <small>— Frida USB (jailbreak, thử nghiệm)</small></h2>
-  <div class="row"><button id="iosScanBtn">Quét app iOS</button><input type="checkbox" id="iosRotateOs"><label for="iosRotateOs">Xoay OS (thử nghiệm)</label></div>
-  <div class="row"><select id="iosSel"><option value="">— chưa quét —</option></select></div>
-  <div class="row"><button id="iosAttachBtn" class="purple">Gắn hook Unity 16:9</button><button id="iosDetachBtn">Gỡ hook</button></div>
-  <div id="iosStatus" class="status">Cần iPhone/iPad đã jailbreak có Frida (frida-server chạy qua USB), cắm vào PC.</div>
-  <p class="hint">iOS chưa có lệnh <code>wm</code>: hook Unity chỉ có tác dụng với game dùng SafeAreaProvider; “Xoay OS” là hook UIKit thử nghiệm (chưa kiểm chứng trên phần cứng).</p>
-</section>
-<section class="card logs"><h2>Nhật ký</h2><pre id="logs"></pre></section>
-</main>
+:root{
+  color-scheme:dark;
+  --bg:#090c12;
+  --surface:#111722;
+  --surface-raised:#161e2b;
+  --surface-input:#0b1019;
+  --border:rgba(148,163,184,.14);
+  --border-hover:rgba(148,163,184,.28);
+  --text:#f2f6fc;
+  --text-secondary:#b8c4d6;
+  --muted:#8493a8;
+  --faint:#74859c;
+  --accent:#4f9cff;
+  --accent-hover:#6cadff;
+  --accent-soft:rgba(79,156,255,.12);
+  --success:#34d399;
+  --success-soft:rgba(52,211,153,.11);
+  --warning:#fbbf24;
+  --warning-soft:rgba(251,191,36,.11);
+  --danger:#fb7185;
+  --danger-soft:rgba(251,113,133,.11);
+  --violet:#a78bfa;
+  --violet-soft:rgba(167,139,250,.12);
+  --radius:18px;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  min-height:100vh;
+  font:14px/1.5 var(--sans);
+  color:var(--text);
+  background:
+    radial-gradient(900px 420px at 14% -8%,rgba(59,130,246,.13),transparent 65%),
+    radial-gradient(700px 320px at 92% 0%,rgba(139,92,246,.065),transparent 70%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+button,select,input{font:inherit}
+button{color:inherit}
+svg{display:block}
+[hidden]{display:none!important}
+::selection{background:rgba(79,156,255,.3);color:#fff}
+
+.app{max-width:1160px;margin:0 auto;padding:38px 24px 36px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-mark{
+  width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;
+  color:#fff;background:linear-gradient(145deg,#64adff 0%,#3579ed 62%,#2a63d6 100%);
+  border:1px solid rgba(191,219,254,.3);
+  box-shadow:0 10px 26px -8px rgba(37,99,235,.65),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.brand-mark svg{width:25px;height:25px}
+.brand-copy{min-width:0}
+.brand-line{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+h1{margin:0;font:700 clamp(22px,2.2vw,27px)/1.15 var(--display);letter-spacing:-.025em}
+.brand-tag{
+  display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;
+  font-size:9.5px;font-weight:700;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;
+  color:#9ac8ff;background:rgba(79,156,255,.11);border:1px solid rgba(79,156,255,.2);
+}
+.subtitle{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.topbar-actions{display:flex;align-items:center;gap:9px;flex:none}
+.lang-switch{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--border);border-radius:10px;background:rgba(8,12,19,.55)}
+.lang-btn{
+  appearance:none;-webkit-appearance:none;min-width:34px;height:26px;padding:0 8px;border:0;border-radius:7px;
+  background:transparent;color:var(--muted);font:700 10.5px/1 var(--sans);letter-spacing:.04em;cursor:pointer;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.lang-btn:hover{color:var(--text-secondary);background:rgba(148,163,184,.08)}
+.lang-btn.active{color:#d7e8ff;background:var(--accent-soft);box-shadow:inset 0 0 0 1px rgba(79,156,255,.2)}
+.lang-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.conn-chip{
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--border);background:rgba(17,23,34,.7);color:var(--text-secondary);
+  font-size:12px;font-weight:600;white-space:nowrap;
+}
+.conn-chip i{width:6px;height:6px;border-radius:50%;background:var(--warning);box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+.conn-chip.online i{background:var(--success);box-shadow:0 0 0 3px rgba(52,211,153,.12)}
+.conn-chip.offline i{background:var(--danger);box-shadow:0 0 0 3px rgba(251,113,133,.12)}
+
+.btn{
+  appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--border-hover);
+  background:var(--surface-raised);color:var(--text);font-size:13px;font-weight:600;line-height:1;
+  white-space:nowrap;cursor:pointer;user-select:none;
+  transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,transform .1s ease,filter .16s ease;
+}
+.btn svg{width:16px;height:16px;flex:none}
+.btn:hover:not(:disabled){background:#1c2637;border-color:rgba(148,163,184,.38)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:focus-visible,select:focus-visible,.switch input:focus-visible + .switch-track{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+.btn-primary{
+  color:#fff;border-color:rgba(191,219,254,.36);
+  background:linear-gradient(180deg,#61a9ff 0%,#3d86f7 100%);
+  box-shadow:0 10px 26px -10px rgba(59,130,246,.7),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.btn-primary:hover:not(:disabled){background:linear-gradient(180deg,#70b3ff 0%,#4a90fb 100%);border-color:rgba(219,234,254,.5);filter:none}
+.btn-secondary{background:rgba(23,31,45,.82);color:var(--text-secondary)}
+.btn-quiet{background:transparent;border-color:var(--border);color:var(--text-secondary)}
+.btn-quiet:hover:not(:disabled){background:rgba(24,33,48,.78);color:var(--text)}
+.btn-sm{min-height:34px;padding:0 11px;border-radius:9px;font-size:12px}
+.btn-sm svg{width:14px;height:14px}
+.btn-lg{min-height:46px;padding:0 18px;border-radius:12px;font-size:13.5px;flex:1}
+.btn.copied{color:var(--success);border-color:rgba(52,211,153,.3);background:var(--success-soft)}
+
+.dashboard{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.88fr);grid-template-rows:auto 1fr;gap:16px 20px;align-items:stretch}
+.android-panel{grid-column:1;grid-row:1 / span 2}
+.ios-panel{grid-column:2;grid-row:1}
+.logs-panel{grid-column:2;grid-row:2;min-height:150px}
+.panel{
+  position:relative;min-width:0;padding:24px;border:1px solid var(--border);border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(23,31,45,.9) 0%,rgba(15,21,32,.96) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 24px 54px -28px rgba(0,0,0,.7);
+}
+.panel-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.platform-icon{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;
+  color:#91c3ff;background:var(--accent-soft);border:1px solid rgba(79,156,255,.18);
+}
+.platform-icon svg{width:19px;height:19px}
+.platform-icon.violet{color:#c1b0ff;background:var(--violet-soft);border-color:rgba(167,139,250,.18)}
+.panel-title{flex:1;min-width:0}
+.panel-title h2{margin:0;font:650 15.5px/1.35 var(--display);letter-spacing:-.01em}
+.panel-title p{margin:2px 0 0;font-size:11.5px;color:var(--muted);line-height:1.45}
+.badge{
+  display:inline-flex;align-items:center;padding:4px 8px;border-radius:7px;white-space:nowrap;
+  font-size:10.5px;font-weight:650;line-height:1.35;border:1px solid transparent;
+  color:var(--text-secondary);background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.12);
+}
+.badge.ok{color:#7de8c0;background:var(--success-soft);border-color:rgba(52,211,153,.17)}
+.badge.warn{color:#fcd16b;background:var(--warning-soft);border-color:rgba(251,191,36,.17)}
+.badge.err{color:#ff9bad;background:var(--danger-soft);border-color:rgba(251,113,133,.17)}
+.badge.violet{color:#c8baff;background:var(--violet-soft);border-color:rgba(167,139,250,.17)}
+
+.field{margin-bottom:14px}
+.field-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px;color:var(--text-secondary);font-size:12px;font-weight:600;letter-spacing:.005em}
+.field-label .optional{color:var(--faint);font-weight:500;font-size:11px}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.control-wrap{position:relative;flex:1;min-width:0}
+.control-wrap svg{position:absolute;right:12px;top:50%;width:15px;height:15px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+select{
+  appearance:none;-webkit-appearance:none;width:100%;height:42px;padding:0 36px 0 12px;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface-input);color:var(--text);
+  font-size:13px;font-weight:500;line-height:1.4;text-overflow:ellipsis;cursor:pointer;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+select:hover:not(:disabled){border-color:var(--border-hover)}
+select:focus{border-color:rgba(79,156,255,.6);box-shadow:0 0 0 3px rgba(79,156,255,.12);outline:none}
+select:disabled{opacity:.5;cursor:not-allowed}
+select option{background:#111824;color:#f2f6fc}
+.field-note{margin:8px 0 0;color:var(--faint);font-size:11.5px;line-height:1.55}
+code{font-family:var(--mono);font-size:.94em;color:var(--text-secondary);background:rgba(148,163,184,.09);padding:1px 5px;border-radius:5px}
+.mono{font-family:var(--mono)}
+
+.status-card{
+  display:flex;align-items:flex-start;gap:11px;min-width:0;min-height:64px;padding:12px 13px;
+  margin:12px 0 15px;border:1px solid var(--border);border-radius:12px;background:rgba(8,12,19,.52);
+}
+.status-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--accent);background:var(--accent-soft)}
+.status-icon svg{width:16px;height:16px}
+.status-icon.ok{color:var(--success);background:var(--success-soft)}
+.status-icon.warn{color:var(--warning);background:var(--warning-soft)}
+.status-icon.err{color:var(--danger);background:var(--danger-soft)}
+.status-icon.violet{color:var(--violet);background:var(--violet-soft)}
+.status-copy{flex:1;min-width:0}
+.status-copy strong{display:block;color:var(--text);font-size:13px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.status-detail{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;line-height:1.55;overflow-wrap:anywhere}
+.status-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.pill{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+  font-size:10.5px;font-weight:600;line-height:1.35;color:var(--text-secondary);background:rgba(148,163,184,.09);
+}
+.pill i{width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.pill.ok{color:#6ee7bd;background:var(--success-soft)}
+.pill.warn{color:#f7c95c;background:var(--warning-soft)}
+.pill.err{color:#ff91a4;background:var(--danger-soft)}
+.pill.violet{color:#c4b5fd;background:var(--violet-soft)}
+
+.spec-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr) minmax(0,1fr);gap:8px;margin-bottom:15px}
+.spec{min-width:0;padding:10px 11px;border:1px solid var(--border);border-radius:11px;background:rgba(8,12,19,.4)}
+.spec-label{display:block;margin-bottom:5px;color:var(--faint);font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.4}
+.spec-value{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;min-height:21px;color:var(--text);font-size:12.5px;font-weight:650;line-height:1.5}
+.spec-value code{font-size:10.5px;font-weight:500;color:#c0cde0;background:rgba(148,163,184,.08);padding:1px 4px;overflow-wrap:anywhere}
+.spec-value .spec-sub{flex-basis:100%;margin-top:-1px}
+.spec-sub{display:block;min-width:0;color:var(--faint);font-size:10px;font-weight:500;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.value-empty{color:var(--faint);font-weight:500}
+.tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:5px;font-size:9.5px;font-weight:700;line-height:1.55;letter-spacing:.035em;text-transform:uppercase;color:var(--text-secondary);background:rgba(148,163,184,.1)}
+.tag.ok{color:#6ee7bd;background:var(--success-soft)}
+.tag.warn{color:#f7c95c;background:var(--warning-soft)}
+.tag.err{color:#ff91a4;background:var(--danger-soft)}
+.tag.violet{color:#c4b5fd;background:var(--violet-soft)}
+
+.hook-events{margin:-4px 0 15px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:rgba(8,12,19,.45);color:var(--muted);font:10.5px/1.65 var(--mono);max-height:86px;overflow:auto}
+.hook-events div{display:flex;align-items:flex-start;gap:7px;overflow-wrap:anywhere}
+.hook-events i{width:4px;height:4px;margin-top:5px;border-radius:50%;background:var(--accent);flex:none}
+
+.mode-section{margin:0 0 17px;padding:0;border:0;min-width:0}
+.mode-legend{padding:0;width:100%;margin-bottom:7px;color:var(--text-secondary);font-size:12px;font-weight:600}
+.mode-list{display:grid;gap:7px}
+.mode-option{
+  position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 12px;
+  border:1px solid var(--border);border-radius:12px;background:rgba(8,12,19,.34);cursor:pointer;
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.mode-option:hover{border-color:var(--border-hover);background:rgba(15,22,34,.72)}
+.mode-option.selected{border-color:rgba(79,156,255,.52);background:rgba(79,156,255,.07);box-shadow:inset 0 0 0 1px rgba(79,156,255,.07)}
+.mode-option input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mode-dot{width:17px;height:17px;margin-top:1px;border-radius:50%;border:1.5px solid #4b5a70;flex:none;background:transparent;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.mode-option input:checked + .mode-dot{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3.5px #0d1522}
+.mode-option input:focus-visible + .mode-dot{outline:2px solid var(--accent);outline-offset:2px}
+.mode-option input:disabled + .mode-dot{opacity:.5}
+.mode-copy{display:block;min-width:0}
+.mode-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--text);font-size:12.5px;font-weight:650;line-height:1.5}
+.mode-desc{display:block;margin-top:2px;color:var(--muted);font-size:11.5px;line-height:1.55}
+.recommend{display:inline-flex;padding:1px 6px;border-radius:5px;font-size:9px;font-weight:700;line-height:1.55;letter-spacing:.045em;text-transform:uppercase;color:#94c5ff;background:rgba(79,156,255,.13)}
+
+.actions{display:flex;gap:9px}
+.job{
+  display:none;align-items:flex-start;gap:8px;margin-top:11px;padding:10px 12px;
+  border:1px solid transparent;border-radius:10px;font-size:11.5px;font-weight:550;line-height:1.55;overflow-wrap:anywhere;
+}
+.job.show{display:flex}
+.job svg{width:15px;height:15px;flex:none;margin-top:1px}
+.job.run{color:#a6ceff;background:var(--accent-soft);border-color:rgba(79,156,255,.17)}
+.job.run svg{animation:spin 1.1s linear infinite}
+.job.good{color:#80e9c3;background:var(--success-soft);border-color:rgba(52,211,153,.17)}
+.job.bad{color:#ff9bad;background:var(--danger-soft);border-color:rgba(251,113,133,.17)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.ios-panel{display:flex;flex-direction:column}
+.toggle-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding:11px 12px;
+  border:1px solid var(--border);border-radius:12px;background:rgba(8,12,19,.34);cursor:pointer;
+  transition:border-color .16s ease,background .16s ease;
+}
+.toggle-card:hover{border-color:var(--border-hover);background:rgba(15,22,34,.6)}
+.toggle-copy{min-width:0}
+.toggle-copy strong{display:block;color:var(--text);font-size:12.5px;font-weight:650;line-height:1.5}
+.toggle-copy small{display:block;margin-top:2px;color:var(--muted);font-size:11px;line-height:1.5}
+.switch{position:relative;display:inline-block;width:36px;height:20px;flex:none}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch-track{position:absolute;inset:0;border-radius:999px;background:#263144;border:1px solid rgba(148,163,184,.22);transition:background .18s ease,border-color .18s ease}
+.switch-track::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#c9d5e6;transition:transform .18s ease,background .18s ease;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.switch input:checked + .switch-track{background:var(--accent);border-color:var(--accent)}
+.switch input:checked + .switch-track::after{transform:translateX(16px);background:#fff}
+.ios-panel .status-card{margin:0 0 14px}
+.ios-actions{display:flex;gap:8px}
+.ios-actions .btn{flex:1;min-height:44px;padding:0 12px}
+.ios-note{
+  display:flex;align-items:flex-start;gap:9px;margin:20px 0 0;padding:11px 12px;
+  border:1px solid rgba(167,139,250,.14);border-radius:11px;background:rgba(167,139,250,.055);
+  color:var(--muted);font-size:11px;line-height:1.6;
+}
+.ios-note svg{width:14px;height:14px;flex:none;margin-top:2px;color:#a997e8}
+
+.logs-panel{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.logs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-bottom:1px solid var(--border)}
+.logs-title{display:flex;align-items:center;gap:8px;min-width:0;margin:0;color:var(--text-secondary);font:650 12.5px/1.4 var(--display);letter-spacing:-.005em}
+.logs-title svg{width:15px;height:15px;color:var(--muted);flex:none}
+.log-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:6px;background:rgba(148,163,184,.09);color:var(--muted);font:600 10px/1 var(--sans)}
+pre#logs{
+  flex:1;margin:0;min-height:76px;max-height:300px;overflow:auto;padding:14px 18px 17px;
+  background:rgba(7,10,16,.4);color:#93a6bf;font:11.5px/1.75 var(--mono);
+  white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;scrollbar-width:thin;scrollbar-color:#2b3749 transparent;
+}
+pre#logs.is-empty{color:var(--faint);font-family:var(--sans);font-size:12px;display:grid;align-items:center}
+pre#logs::-webkit-scrollbar,.hook-events::-webkit-scrollbar{width:7px;height:7px}
+pre#logs::-webkit-scrollbar-thumb,.hook-events::-webkit-scrollbar-thumb{background:#2b3749;border-radius:99px}
+
+.shutdown{min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center}
+.shutdown-card{max-width:360px;padding:32px 28px;border:1px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:0 24px 54px -28px rgba(0,0,0,.7)}
+.shutdown-icon{width:44px;height:44px;margin:0 auto 14px;border-radius:13px;display:grid;place-items:center;color:var(--success);background:var(--success-soft)}
+.shutdown-icon svg{width:22px;height:22px}
+.shutdown h2{margin:0;font:650 18px/1.3 var(--display);letter-spacing:-.02em}
+.shutdown p{margin:7px 0 0;color:var(--muted);font-size:13px}
+
+@media (max-width:920px){
+  .app{max-width:720px;padding:28px 20px 30px}
+  .dashboard{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:16px}
+  .android-panel,.ios-panel,.logs-panel{grid-column:auto;grid-row:auto}
+  .ios-panel{min-height:0}
+  .logs-panel{min-height:0}
+  pre#logs{flex:none;max-height:230px}
+  .ios-note{margin-top:18px}
+}
+@media (min-width:921px) and (max-height:980px){
+  .app{padding:20px 24px}
+  .topbar{margin-bottom:16px}
+  .panel{padding:20px 22px}
+  .panel-head{margin-bottom:12px}
+  .field{margin-bottom:10px}
+  .status-card{min-height:56px;margin:9px 0 12px;padding:10px 12px}
+  .spec-grid{gap:7px;margin-bottom:11px}
+  .spec{padding:8px 10px}
+  .hook-events{margin:-2px 0 11px;max-height:70px;padding:7px 10px}
+  .mode-section{margin-bottom:11px}
+  .mode-option{padding:9px 11px}
+  .mode-desc{margin-top:1px}
+  .btn-lg{min-height:42px}
+  .ios-panel .status-card{margin-bottom:12px}
+  .toggle-card{margin-bottom:10px;padding:9px 11px}
+  .ios-note{margin-top:14px;padding:9px 11px}
+  .logs-head{padding:11px 16px}
+  pre#logs{padding:11px 16px 13px}
+}
+@media (max-width:600px){
+  .app{padding:20px 14px 26px}
+  .topbar{flex-direction:column;align-items:stretch;gap:14px;margin-bottom:18px}
+  .topbar-actions{justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .brand-mark{width:40px;height:40px;border-radius:12px}
+  .brand-mark svg{width:22px;height:22px}
+  .subtitle{font-size:12px}
+  .panel{padding:18px;border-radius:16px}
+  .panel-head{gap:10px;margin-bottom:17px}
+  .spec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .spec-grid .spec:last-child:nth-child(odd){grid-column:1/-1}
+  .mode-option{padding:10px 11px}
+  .logs-head{padding:12px 14px}
+  pre#logs{padding:12px 14px 15px}
+  .actions{flex-wrap:wrap}
+  .actions .btn{flex:1 1 140px}
+}
+@media (max-width:370px){
+  .spec-grid{grid-template-columns:minmax(0,1fr)}
+  .row{align-items:stretch}
+  .row > .btn{padding:0 11px}
+  .ios-actions{flex-direction:column}
+  .ios-actions .btn{flex:none;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="5" width="10" height="14" rx="2.2"></rect>
+          <path d="M10 16.7h4"></path>
+          <path d="M19.8 8.1A8.3 8.3 0 0 0 5.5 5.4M4.2 15.9a8.3 8.3 0 0 0 14.3 2.7"></path>
+          <path d="M19.8 4.6v3.5h-3.5M4.2 19.4v-3.5h3.5"></path>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-line">
+          <h1>Auto Rotation</h1>
+          <span class="brand-tag">Global</span>
+        </div>
+        <p class="subtitle" data-i18n="Play portrait-only mobile games in full 16:9 landscape — PC emulators, Android &amp; iOS.">Play portrait-only mobile games in full 16:9 landscape — PC emulators, Android &amp; iOS.</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="Language">
+        <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true" title="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="vi" aria-pressed="false" title="Tiếng Việt">VI</button>
+      </div>
+      <span id="connChip" class="conn-chip" title="Connection to tool" data-i18n-title="Connection to tool"><i></i><span data-i18n="Connecting">Connecting</span></span>
+      <button id="quitBtn" class="btn btn-quiet btn-sm" type="button" title="Turn off tool and detach hooks" data-i18n-title="Turn off tool and detach hooks">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"></path><path d="M6.3 6.8a8 8 0 1 0 11.4 0"></path></svg>
+        <span data-i18n="Turn off tool">Turn off tool</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="panel android-panel" id="androidCard" aria-labelledby="androidTitle">
+      <div class="panel-head">
+        <div class="platform-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4" width="13" height="10" rx="2"></rect>
+            <path d="M6.5 18h5M9 14v4"></path>
+            <rect x="16.5" y="9" width="5.5" height="11" rx="1.6"></rect>
+          </svg>
+        </div>
+        <div class="panel-title">
+          <h2 id="androidTitle" data-i18n="PC Emulators &amp; Android">PC Emulators &amp; Android</h2>
+          <p data-i18n="Controlled via ADB + Frida">Controlled via ADB + Frida</p>
+        </div>
+        <span id="androidBadge" class="badge" data-i18n="Connecting">Connecting</span>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="deviceSel" data-i18n="Device">Device</label>
+        <div class="row">
+          <div class="control-wrap">
+            <select id="deviceSel" aria-label="Select Android device" data-i18n-aria="Select Android device"></select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </div>
+          <button id="refreshBtn" class="btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M6.1 8.2A7.3 7.3 0 0 1 19.7 11M4.3 13A7.3 7.3 0 0 0 17.9 15.8"></path></svg>
+            <span data-i18n="Rescan">Rescan</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="status" class="status-card" aria-live="polite">
+        <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l2.5 1.5"></path></svg></div>
+        <div class="status-copy"><strong data-i18n="Connecting…">Connecting…</strong><span class="status-detail" data-i18n="Reading device status.">Reading device status.</span></div>
+      </div>
+
+      <div class="spec-grid" aria-label="Android device status" data-i18n-aria="Android device status">
+        <div class="spec">
+          <span class="spec-label" data-i18n="Display">Display</span>
+          <div id="metaDisplay" class="spec-value"><span class="value-empty">—</span></div>
+        </div>
+        <div class="spec">
+          <span class="spec-label" data-i18n="Current game">Current game</span>
+          <div id="metaGame" class="spec-value"><span class="value-empty">—</span></div>
+        </div>
+        <div class="spec">
+          <span class="spec-label" data-i18n="Unity hook">Unity hook</span>
+          <div id="metaHook" class="spec-value"><span class="value-empty">—</span></div>
+        </div>
+      </div>
+      <div id="hookEvents" hidden></div>
+
+      <div class="field">
+        <label class="field-label" for="resSel" data-i18n="Render resolution">Render resolution</label>
+        <div class="control-wrap">
+          <select id="resSel"></select>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </div>
+        <p class="field-note" data-i18n-html="2K/4K is true rendering (<code>wm size</code> + <code>density</code>), not image upscaling. The tool cold-restarts the game so Unity picks up the new resolution.">2K/4K is true rendering (<code>wm size</code> + <code>density</code>), not image upscaling. The tool cold-restarts the game so Unity picks up the new resolution.</p>
+      </div>
+
+      <fieldset class="mode-section">
+        <legend class="mode-legend" data-i18n="Landscape mode">Landscape mode</legend>
+        <div class="mode-list">
+          <label class="mode-option selected">
+            <input type="radio" name="mode" value="hook" checked>
+            <span class="mode-dot" aria-hidden="true"></span>
+            <span class="mode-copy">
+              <span class="mode-title"><span data-i18n="Full-screen 16:9">Full-screen 16:9</span> <span class="tag" data-i18n="Unity hook">Unity hook</span><span class="recommend" data-i18n="Recommended">Recommended</span></span>
+              <span class="mode-desc" data-i18n="Deep hook (SafeAreaProvider) + cold launch. Requires root/ADB root + frida-server.">Deep hook (SafeAreaProvider) + cold launch. Requires root/ADB root + frida-server.</span>
+            </span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="safe">
+            <span class="mode-dot" aria-hidden="true"></span>
+            <span class="mode-copy">
+              <span class="mode-title" data-i18n="Safe — OS rotation only">Safe — OS rotation only</span>
+              <span class="mode-desc" data-i18n="Cold launch at 1920×1080 without touching the game. Best for games that already scale to full landscape.">Cold launch at 1920×1080 without touching the game. Best for games that already scale to full landscape.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="actions">
+        <button id="landBtn" class="btn btn-primary btn-lg" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"></rect><path d="M8 12h8m-3-3 3 3-3 3"></path></svg>
+          <span data-i18n="Switch to landscape">Switch to landscape</span>
+        </button>
+        <button id="portBtn" class="btn btn-secondary btn-lg" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M12 7.5v9m-3-3 3 3 3-3"></path></svg>
+          <span data-i18n="Back to portrait">Back to portrait</span>
+        </button>
+      </div>
+      <div id="job" class="job" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel ios-panel" id="iosCard" aria-labelledby="iosTitle">
+      <div class="panel-head">
+        <div class="platform-icon violet" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="2.5" width="10" height="19" rx="2.6"></rect>
+            <path d="M10.5 5h3M10.5 18.5h3"></path>
+          </svg>
+        </div>
+        <div class="panel-title">
+          <h2 id="iosTitle">iPhone / iPad</h2>
+          <p data-i18n="Frida USB · Jailbreak · Experimental">Frida USB · Jailbreak · Experimental</p>
+        </div>
+        <span id="iosBadge" class="badge violet" data-i18n="Experimental">Experimental</span>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="iosSel"><span data-i18n="iOS app">iOS app</span> <span class="optional" data-i18n="USB cable required">USB cable required</span></label>
+        <div class="row">
+          <div class="control-wrap">
+            <select id="iosSel" aria-label="Select iOS app" data-i18n-aria="Select iOS app"><option value="" data-i18n="No apps scanned yet">No apps scanned yet</option></select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+          </div>
+          <button id="iosScanBtn" class="btn" type="button" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+            <span data-i18n="Scan apps">Scan apps</span>
+          </button>
+        </div>
+      </div>
+
+      <label class="toggle-card" for="iosRotateOs">
+        <span class="toggle-copy">
+          <strong data-i18n="Rotate OS">Rotate OS</strong>
+          <small data-i18n="Experimental UIKit hook, not yet verified on physical hardware.">Experimental UIKit hook, not yet verified on physical hardware.</small>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="iosRotateOs">
+          <span class="switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+
+      <div id="iosStatus" class="status-card" aria-live="polite">
+        <div class="status-icon violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4l2.5 1.5"></path></svg></div>
+        <div class="status-copy"><strong data-i18n="No iOS hook attached">No iOS hook attached</strong><span class="status-detail" data-i18n="Reading connection status.">Reading connection status.</span></div>
+      </div>
+      <div id="iosEvents" hidden></div>
+
+      <div class="ios-actions">
+        <button id="iosAttachBtn" class="btn btn-primary" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"></path></svg>
+          <span data-i18n="Attach Unity 16:9 hook">Attach Unity 16:9 hook</span>
+        </button>
+        <button id="iosDetachBtn" class="btn btn-secondary" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12h8"></path></svg>
+          <span data-i18n="Detach hook">Detach hook</span>
+        </button>
+      </div>
+
+      <p class="ios-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+        <span data-i18n-html="iOS has no <code>wm</code> command: the Unity hook only works with games using <code>SafeAreaProvider</code>. Connect a jailbroken iPhone/iPad running <code>frida-server</code> over USB and install the Python <code>frida</code> package on the PC.">iOS has no <code>wm</code> command: the Unity hook only works with games using <code>SafeAreaProvider</code>. Connect a jailbroken iPhone/iPad running <code>frida-server</code> over USB and install the Python <code>frida</code> package on the PC.</span>
+      </p>
+    </section>
+
+    <section class="panel logs-panel" aria-labelledby="logsTitle">
+      <div class="logs-head">
+        <h2 class="logs-title" id="logsTitle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="m7 9 3 3-3 3M12.5 15H17"></path></svg>
+          <span data-i18n="Activity log">Activity log</span>
+          <span id="logCount" class="log-count" aria-label="Log entries" data-i18n-aria="Log entries">0</span>
+        </h2>
+        <button id="copyLogs" class="btn btn-quiet btn-sm" type="button" title="Copy log" data-i18n-title="Copy log" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>
+          <span data-i18n="Copy">Copy</span>
+        </button>
+      </div>
+      <pre id="logs" class="is-empty" aria-label="Activity log" data-i18n-aria="Activity log" data-i18n="No activity yet.">No activity yet.</pre>
+    </section>
+  </main>
+</div>
+
 <script>
-let state=null, modeVal='hook';
-const $=id=>document.getElementById(id);
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-async function api(path,body){try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});return await r.json()}catch(e){return {ok:false,message:String(e)}}}
-function fillDevices(devs,serial){
-  const sel=$('deviceSel'); const cur=serial||sel.value;
-  sel.innerHTML=devs.map(d=>'<option value="'+esc(d.serial)+'">'+esc(d.serial)+(d.model?' · '+esc(d.model):'')+(d.android?' · Android '+esc(d.android):'')+'</option>').join('')||'<option value="">— chưa thấy thiết bị —</option>';
-  if(cur && devs.some(d=>d.serial===cur)) sel.value=cur;
-}
-function fillIos(s){
-  const apps=s.ios.apps||[]; const sel=$('iosSel'); const cur=sel.value;
-  sel.innerHTML=apps.map(a=>'<option value="'+esc(a.pid)+'">'+esc(a.name)+' ('+esc(a.identifier)+')</option>').join('')||'<option value="">— chưa thấy app —</option>';
-  if(cur && apps.some(a=>String(a.pid)===cur)) sel.value=cur;
-  let t=''; if(s.ios.error) t+='<span class="warn">'+esc(s.ios.error)+'</span>';
-  if(s.ios.attached){const a=s.ios.attached; t+='Đang hook: <b>'+esc(a.name||a.identifier)+'</b> (pid '+a.pid+')';}
-  if(!s.ios.available) t='Chưa cài gói Python frida.';
-  $('iosStatus').innerHTML=t||'Chưa gắn hook iOS.';
-}
-function render(){
-  const s=state; if(!s) return;
-  fillDevices(s.devices||[], s.serial);
-  const a=s.android; let h='';
-  if(!a){h='<span class="warn">Chưa chọn thiết bị Android.</span>';}
-  else {
-    h+='<b>'+esc(a.model||a.serial)+'</b> · Android '+esc(a.android_version||'?')+' · root '+(a.root?'<span class="ok">✓</span>':'<span class="warn">✗</span>')+' · frida-server '+(a.frida_running?'<span class="ok">✓</span>':(a.frida_server_present?'<span class="warn">chưa chạy</span>':'<span class="err">thiếu file</span>'))+'\n';
-    if(!a.ok) h+='<span class="err">'+esc(a.error||'ADB lỗi')+'</span>';
-    else{
-      const sz=a.current_size?a.current_size.join('×'):'?';
-      h+='Màn: <b>'+sz+'</b> · '+(a.landscape?'<span class="ok">NGANG</span>':'<span class="warn">DỌC</span>')+' · Game: <b>'+esc(a.package||'-')+'</b>\n';
-      const hk=a.hook;
-      h+='Hook Unity: '+(hk.active?'<span class="ok">ĐANG BẬT</span> (pid '+hk.pid+', realm '+esc(hk.realm)+', patched '+hk.patched+')':'<span class="warn">tắt</span>');
-      if(hk.events && hk.events.length){h+='\n• '+hk.events.map(e=>esc(e.event)+(e.message?': '+esc(e.message):'')).join('\n• ');}
+(function () {
+  'use strict';
+
+  var LANG_KEY = 'autorotate.lang';
+  var lang = 'en';
+  try {
+    var savedLang = localStorage.getItem(LANG_KEY);
+    if (savedLang === 'vi' || savedLang === 'en') lang = savedLang;
+  } catch (e) {}
+
+  var state = null;
+  var modeVal = 'hook';
+  var notice = null;
+  var iosNotice = null;
+  var connectionOnline = null;
+  var connectionError = '';
+
+  function $(id) { return document.getElementById(id); }
+
+  var VI = {
+    "Play portrait-only mobile games in full 16:9 landscape — PC emulators, Android & iOS.": "Chơi game màn hình dọc ở màn ngang full 16:9 — PC giả lập, Android & iOS.",
+    "Language": "Ngôn ngữ",
+    "Connecting": "Đang kết nối",
+    "Connection to tool": "Trạng thái kết nối tới tool",
+    "Turn off tool and detach hooks": "Tắt tool và gỡ hook",
+    "Turn off tool": "Tắt tool",
+    "PC Emulators & Android": "PC giả lập & Android",
+    "Controlled via ADB + Frida": "Điều khiển qua ADB + Frida",
+    "Device": "Thiết bị",
+    "Select Android device": "Chọn thiết bị Android",
+    "Rescan": "Quét lại",
+    "Connecting…": "Đang kết nối…",
+    "Reading device status.": "Đang đọc trạng thái thiết bị.",
+    "Android device status": "Trạng thái thiết bị Android",
+    "Display": "Màn hình",
+    "Current game": "Game hiện tại",
+    "Unity hook": "Unity hook",
+    "Render resolution": "Độ phân giải render",
+    "2K/4K is true rendering (<code>wm size</code> + <code>density</code>), not image upscaling. The tool cold-restarts the game so Unity picks up the new resolution.": "2K/4K là render thật (<code>wm size</code> + <code>density</code>), không phải phóng to ảnh. Tool sẽ cold-restart game để Unity nhận độ phân giải mới.",
+    "Landscape mode": "Chế độ chuyển ngang",
+    "Full-screen 16:9": "Toàn màn hình 16:9",
+    "Recommended": "Khuyên dùng",
+    "Deep hook (SafeAreaProvider) + cold launch. Requires root/ADB root + frida-server.": "Deep hook (SafeAreaProvider) + cold launch. Cần root/ADB root + frida-server.",
+    "Safe — OS rotation only": "An toàn — chỉ xoay OS",
+    "Cold launch at 1920×1080 without touching the game. Best for games that already scale to full landscape.": "Cold launch 1920×1080, không can thiệp game. Hợp với game đã tự giãn full ngang.",
+    "Switch to landscape": "Chuyển sang ngang",
+    "Back to portrait": "Về dọc",
+    "Frida USB · Jailbreak · Experimental": "Frida USB · Jailbreak · Thử nghiệm",
+    "Experimental": "Thử nghiệm",
+    "iOS app": "Ứng dụng iOS",
+    "USB cable required": "Cần cáp USB",
+    "Select iOS app": "Chọn ứng dụng iOS",
+    "No apps scanned yet": "Chưa quét ứng dụng",
+    "Scan apps": "Quét app",
+    "Rotate OS": "Xoay OS",
+    "Experimental UIKit hook, not yet verified on physical hardware.": "Hook UIKit thử nghiệm, chưa kiểm chứng trên phần cứng.",
+    "No iOS hook attached": "Chưa gắn hook iOS",
+    "Reading connection status.": "Đang đọc trạng thái kết nối.",
+    "Attach Unity 16:9 hook": "Gắn hook Unity 16:9",
+    "Detach hook": "Gỡ hook",
+    "iOS has no <code>wm</code> command: the Unity hook only works with games using <code>SafeAreaProvider</code>. Connect a jailbroken iPhone/iPad running <code>frida-server</code> over USB and install the Python <code>frida</code> package on the PC.": "iOS chưa có lệnh <code>wm</code>: hook Unity chỉ tác dụng với game dùng <code>SafeAreaProvider</code>. Hãy cắm iPhone/iPad đã jailbreak có <code>frida-server</code> qua USB và cài gói Python <code>frida</code> trên PC.",
+    "Activity log": "Nhật ký hoạt động",
+    "Log entries": "Số dòng nhật ký",
+    "Copy log": "Sao chép nhật ký",
+    "Copy": "Sao chép",
+    "No activity yet.": "Chưa có hoạt động nào.",
+
+    "Tool online": "Tool trực tuyến",
+    "Disconnected": "Mất kết nối",
+    "Not connected": "Chưa kết nối",
+    "No Android device": "Chưa có thiết bị Android",
+    "Start your emulator or connect a device via USB, then press Rescan.": "Khởi động giả lập hoặc kết nối thiết bị qua USB, sau đó nhấn Quét lại.",
+    "No devices found": "Chưa thấy thiết bị",
+    "No apps found": "Chưa thấy ứng dụng",
+    "Error": "Có lỗi",
+    "Android device": "Thiết bị Android",
+    "Could not read device status.": "Không đọc được trạng thái thiết bị.",
+    "Connected": "Đã kết nối",
+    "Root granted": "Root sẵn sàng",
+    "No root": "Chưa root",
+    "Frida running": "Frida đang chạy",
+    "Frida not running": "Frida chưa chạy",
+    "frida-server missing": "Thiếu frida-server",
+    "Unknown": "Chưa rõ",
+    "Landscape": "Ngang",
+    "Portrait": "Dọc",
+    "No game open": "Chưa có game",
+    "Active": "Đang bật",
+    "Off": "Tắt",
+    "No Frida for Python": "Chưa có Frida cho Python",
+    "Install the <code>frida</code> package on your computer, then reload the page to scan iOS apps.": "Cài gói <code>frida</code> trên máy tính rồi tải lại trang để quét ứng dụng iOS.",
+    "Could not scan iOS apps": "Không quét được ứng dụng iOS",
+    "Hooking": "Đang hook",
+    "{count} apps found. Choose an app and press Attach Unity 16:9 hook.": "Đã thấy {count} ứng dụng. Chọn ứng dụng và nhấn Gắn hook Unity 16:9.",
+    "Connect a jailbroken device running frida-server over USB, then press Scan apps.": "Cắm thiết bị jailbreak có frida-server qua USB, rồi nhấn Quét app.",
+    "Hook attached": "Đã gắn hook",
+    "Working…": "Đang xử lý…",
+    "Done.": "Hoàn tất.",
+    "Action failed.": "Tác vụ thất bại.",
+    "Could not start landscape switch.": "Không thể bắt đầu chuyển ngang.",
+    "Could not start portrait switch.": "Không thể bắt đầu quay về dọc.",
+    "Could not attach iOS hook": "Không gắn được hook iOS",
+    "Unknown error.": "Lỗi không xác định.",
+    "Copied": "Đã chép",
+    "Copy failed": "Không chép được",
+    "Could not connect to tool": "Mất kết nối tới tool",
+    "Hook events": "Sự kiện hook",
+    "Turn off Auto Rotation? Hooks will be detached.": "Tắt Auto Rotation? Hook sẽ được gỡ.",
+    "Auto Rotation stopped": "Đã tắt Auto Rotation",
+    "You can close this tab now.": "Bạn có thể đóng tab này."
+  };
+
+  var SERVER_PATTERNS = [
+    [/^Lỗi quét thiết bị ADB: (.*)$/, "ADB device scan error: $1"],
+    [/^Không chọn được thiết bị: (.*)$/, "Could not select device: $1"],
+    [/^Đã chọn thiết bị Android: (.*)$/, "Selected Android device: $1"],
+    [/^Chưa chọn thiết bị Android\.$/, "No Android device selected."],
+    [/^Đang có tác vụ chạy\.$/, "Another task is already running."],
+    [/^Hãy mở game trên thiết bị trước rồi bấm lại \(chưa thấy app người dùng ở foreground\)\.$/, "Open the game on the device first, then try again (no user app in the foreground)."],
+    [/^Đang chuyển ngang (.*?)\.\.\. \(hook Unity, đợi ~30-70s\)$/, "Switching to landscape at $1... (Unity hook, wait ~30–70s)"],
+    [/^Đang chuyển ngang (.*?)\.\.\.$/, "Switching to landscape at $1..."],
+    [/^Đang quay về dọc\.\.\.$/, "Switching back to portrait..."],
+    [/^Đã bắt đầu\.$/, "Started."],
+    [/^Chưa cài gói Python frida\.$/, "Python package frida is not installed."],
+    [/^Đã gỡ hook iOS\.$/, "Detached iOS hook."],
+    [/^Hook chưa sẵn sàng\. Thiếu: (.*)\.$/, "Hook is not ready. Missing: $1."],
+    [/^Hook sẵn sàng\.$/, "Hook is ready."],
+    [/^Thiếu file hook: (.*)$/, "Hook file missing: $1"],
+    [/^Không mở được thiết bị Frida: (.*)$/, "Could not open Frida device: $1"],
+    [/^Không attach được Frida \((.*?)\): (.*)$/, "Could not attach Frida ($1): $2"],
+    [/^Không nạp được script hook: (.*)$/, "Could not load hook script: $1"],
+    [/^Hook chưa sẵn sàng: il2cpp chưa nạp xong hoặc game không dùng SafeAreaProvider\.$/, "Hook not ready: il2cpp has not finished loading or the game does not use SafeAreaProvider."],
+    [/^Đã gắn hook Unity 16:9\.$/, "Unity 16:9 hook attached."],
+    [/^Đã chuyển ngang \(OS-level, cold launch 1920x1080\)\.$/, "Switched to landscape (OS-level, cold launch 1920×1080)."],
+    [/^Hãy mở game trước rồi thử lại\.$/, "Open the game first, then try again."],
+    [/^Không khởi động được frida-server trên thiết bị\.$/, "Could not start frida-server on the device."],
+    [/^Game chưa chạy lại sau khi chuyển ngang\.$/, "The game did not restart after switching to landscape."],
+    [/^Đang bật: Unity vẽ full 16:9 ở (\d+)×(\d+) \(hook SafeAreaProvider\)\.$/, "Active: Unity renders full 16:9 at $1×$2 (SafeAreaProvider hook)."],
+    [/^Đã về màn hình dọc mặc định\.$/, "Restored the default portrait display."],
+    [/^Chưa thấy iPhone\/iPad qua Frida USB$/, "No iPhone/iPad found over Frida USB."],
+    [/^Chưa thấy iPhone\/iPad qua Frida USB \((.*)\)\.$/, "No iPhone/iPad found over Frida USB ($1)."],
+    [/^Không attach được: (.*)$/, "Could not attach: $1"],
+    [/^Đã gắn hook Unity cho app iOS\.$/, "Unity hook attached to the iOS app."]
+  ];
+
+  function t(key, vars) {
+    var text = (lang === 'vi' && Object.prototype.hasOwnProperty.call(VI, key)) ? VI[key] : key;
+    if (vars) {
+      text = text.replace(/\{(\w+)\}/g, function (m, name) {
+        return vars[name] != null ? String(vars[name]) : m;
+      });
+    }
+    return text;
+  }
+
+  function localizeServerMessage(message) {
+    if (message == null) return '';
+    var text = String(message);
+    if (lang === 'vi') return text;
+    for (var i = 0; i < SERVER_PATTERNS.length; i++) {
+      if (SERVER_PATTERNS[i][0].test(text)) {
+        var out = text.replace(SERVER_PATTERNS[i][0], SERVER_PATTERNS[i][1]);
+        if (out.indexOf('Hook is not ready. Missing: ') === 0) {
+          out = out.replace('gói Python frida', 'frida Python package')
+            .replace('frida-server trong ', 'frida-server at ');
+        }
+        return out;
+      }
+    }
+    return text;
+  }
+
+  function localizeLogLine(line) {
+    var text = String(line == null ? '' : line);
+    if (lang === 'vi') return text;
+    var m = /^(\[[^\]]+\] )?(OK  |LỖI )?(.*)$/.exec(text);
+    if (!m) return text;
+    var prefix = (m[1] || '') + (m[2] === 'LỖI ' ? 'ERROR ' : (m[2] || ''));
+    return prefix + localizeServerMessage(m[3] || '');
+  }
+
+  function localizeLogs(logs) {
+    return (logs || []).map(localizeLogLine);
+  }
+
+  var ICONS = {
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8 12.3 2.6 2.6L16 9.5"></path></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2 2.7 17.3A2 2 0 0 0 4.4 20h15.2a2 2 0 0 0 1.7-2.7L13.7 4.2a2 2 0 0 0-3.4 0Z"></path><path d="M12 9v4.2M12 16.5h.01"></path></svg>',
+    loader: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"></path></svg>',
+    android: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.8" width="12" height="18.4" rx="2.6"></rect><path d="M10 6h4M10.5 18h3"></path></svg>',
+    apple: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.6"></rect><path d="M10.5 5h3M10.5 18.5h3"></path></svg>'
+  };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function setHTML(el, html) {
+    if (el && el.innerHTML !== html) el.innerHTML = html;
+  }
+
+  function statusCard(tone, iconKey, title, detail, extra) {
+    return '<div class="status-icon ' + tone + '">' + (ICONS[iconKey] || ICONS.info) + '</div>' +
+      '<div class="status-copy"><strong>' + title + '</strong>' +
+      (detail ? '<span class="status-detail">' + detail + '</span>' : '') +
+      (extra ? '<div class="status-pills">' + extra + '</div>' : '') + '</div>';
+  }
+
+  function pill(text, tone) {
+    return '<span class="pill ' + tone + '"><i></i>' + esc(text) + '</span>';
+  }
+
+  function renderEvents(events) {
+    if (!events || !events.length) return '';
+    return '<div class="hook-events" role="log" aria-label="' + esc(t('Hook events')) + '">' + events.map(function (e) {
+      var line = e && typeof e === 'object' ? (e.event || '') + (e.message ? ': ' + e.message : '') : String(e || '');
+      return '<div><i></i><span>' + esc(line) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  async function api(path, body) {
+    try {
+      var r = await fetch(path, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body || {})
+      });
+      if (!r.ok) return {ok: false, message: 'HTTP ' + r.status};
+      return await r.json();
+    } catch (e) {
+      return {ok: false, message: String(e && e.message ? e.message : e)};
     }
   }
-  $('status').innerHTML=h;
-  if(s.resolutions && $('resSel').options.length!==s.resolutions.length){ $('resSel').innerHTML=s.resolutions.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.label)+'</option>').join(''); }
-  const j=s.job||{}; const jb=$('job');
-  jb.className='job'+(j.running?' show run':(j.ok===true?' show good':(j.ok===false?' show bad':'')));
-  jb.textContent=j.running?('⏳ '+j.message):(j.message||'');
-  $('landBtn').disabled=!!j.running || !a; $('portBtn').disabled=!!j.running || !a; $('resSel').disabled=!!j.running;
-  $('refreshBtn').disabled=!!j.running; $('deviceSel').disabled=!!j.running;
-  fillIos(s);
-  $('iosAttachBtn').disabled=!s.ios.apps.length; $('iosDetachBtn').disabled=!s.ios.attached;
-  const lg=$('logs'); lg.textContent=(s.logs||[]).join('\n')||'(trống)'; lg.scrollTop=lg.scrollHeight;
-}
-async function refresh(){try{const r=await fetch('/api/state');state=await r.json();render()}catch(e){$('status').textContent='Mất kết nối tới tool: '+e}}
-$('refreshBtn').onclick=async()=>{await api('/api/refresh');await refresh()};
-$('deviceSel').onchange=async()=>{await api('/api/select',{serial:$('deviceSel').value});await refresh()};
-document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{modeVal=document.querySelector('input[name=mode]:checked').value});
-$('landBtn').onclick=async()=>{const res=await api('/api/landscape',{mode:modeVal,serial:$('deviceSel').value,resolution:$('resSel').value||'1080p'});if(!res.ok){$('job').className='job show bad';$('job').textContent=res.message||'Lỗi'}await refresh()};
-$('portBtn').onclick=async()=>{const res=await api('/api/portrait',{serial:$('deviceSel').value});if(!res.ok){$('job').className='job show bad';$('job').textContent=res.message||'Lỗi'}await refresh()};
-$('iosScanBtn').onclick=async()=>{await api('/api/ios/apps');await refresh()};
-$('iosAttachBtn').onclick=async()=>{const pid=parseInt($('iosSel').value,10);if(!pid)return;const apps=(state&&state.ios.apps)||[];const a=apps.find(x=>x.pid===pid)||{};const res=await api('/api/ios/attach',{pid,identifier:a.identifier||'',name:a.name||'',rotate_os:$('iosRotateOs').checked});if(!res.ok){$('iosStatus').innerHTML='<span class="err">'+esc(res.message)+'</span>'}await refresh()};
-$('iosDetachBtn').onclick=async()=>{await api('/api/ios/detach');await refresh()};
-$('quitBtn').onclick=async()=>{if(confirm('Tắt Auto Rotation? Hook sẽ được gỡ.')){try{await fetch('/api/quit',{method:'POST'})}catch(e){}document.body.innerHTML='<p style=\'padding:24px\'>Đã tắt Auto Rotation. Có thể đóng tab này.</p>'}};
-refresh(); setInterval(refresh,1500);
-</script></body></html>
+
+  function setConnection(online) {
+    connectionOnline = online;
+    var chip = $('connChip');
+    if (!chip) return;
+    chip.classList.toggle('online', online === true);
+    chip.classList.toggle('offline', online === false);
+    var label = chip.querySelector('span');
+    if (label) label.textContent = online === true ? t('Tool online') : (online === false ? t('Disconnected') : t('Connecting'));
+  }
+
+  function showOffline(message) {
+    connectionError = message || connectionError;
+    setConnection(false);
+    setHTML($('status'), statusCard('err', 'warn', t('Could not connect to tool'), esc(connectionError)));
+    var badge = $('androidBadge');
+    badge.textContent = t('Disconnected');
+    badge.className = 'badge err';
+  }
+
+  function fillDevices(devs, serial) {
+    var sel = $('deviceSel');
+    var cur = serial || sel.value;
+    var sig = lang + '|' + devs.map(function (d) { return d.serial; }).join('|');
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.innerHTML = devs.map(function (d) {
+        return '<option value="' + esc(d.serial) + '">' + esc(d.serial) +
+          (d.model ? ' · ' + esc(d.model) : '') +
+          (d.android ? ' · Android ' + esc(d.android) : '') + '</option>';
+      }).join('') || '<option value="">' + esc(t('No devices found')) + '</option>';
+    }
+    if (cur && devs.some(function (d) { return d.serial === cur; })) sel.value = cur;
+    else if (devs.length) sel.value = devs[0].serial;
+  }
+
+  function fillIos(ios) {
+    var apps = ios.apps || [];
+    var sel = $('iosSel');
+    var cur = sel.value;
+    var sig = lang + '~' + apps.map(function (a) { return a.pid + '|' + a.identifier + '|' + a.name; }).join('~');
+    if (sel.dataset.sig !== sig) {
+      sel.dataset.sig = sig;
+      sel.innerHTML = apps.map(function (a) {
+        return '<option value="' + esc(a.pid) + '">' + esc(a.name) + ' · ' + esc(a.identifier) + '</option>';
+      }).join('') || '<option value="">' + esc(t('No apps found')) + '</option>';
+    }
+    if (cur && apps.some(function (a) { return String(a.pid) === cur; })) sel.value = cur;
+    else if (apps.length) sel.value = String(apps[0].pid);
+  }
+
+  function renderAndroid(s) {
+    var a = s.android;
+    var badge = $('androidBadge');
+    var statusEl = $('status');
+    var display = $('metaDisplay');
+    var game = $('metaGame');
+    var hook = $('metaHook');
+    var eventsEl = $('hookEvents');
+
+    if (!a) {
+      badge.textContent = t('Not connected');
+      badge.className = 'badge';
+      setHTML(statusEl, statusCard('info', 'android', t('No Android device'), t('Start your emulator or connect a device via USB, then press Rescan.')));
+      setHTML(display, '<span class="value-empty">—</span>');
+      setHTML(game, '<span class="value-empty">—</span>');
+      setHTML(hook, '<span class="value-empty">—</span>');
+      eventsEl.innerHTML = '';
+      eventsEl.hidden = true;
+      return;
+    }
+
+    if (!a.ok) {
+      badge.textContent = t('Error');
+      badge.className = 'badge err';
+      setHTML(statusEl, statusCard('err', 'warn', esc(a.model || a.serial || t('Android device')), esc(localizeServerMessage(a.error) || t('Could not read device status.'))));
+      setHTML(display, '<span class="value-empty">—</span>');
+      setHTML(game, '<span class="value-empty">—</span>');
+      setHTML(hook, '<span class="value-empty">—</span>');
+      eventsEl.innerHTML = '';
+      eventsEl.hidden = true;
+      return;
+    }
+
+    badge.textContent = t('Connected');
+    badge.className = 'badge ok';
+
+    var pills = pill(t(a.root ? 'Root granted' : 'No root'), a.root ? 'ok' : 'warn');
+    if (a.frida_running) pills += pill(t('Frida running'), 'ok');
+    else if (a.frida_server_present) pills += pill(t('Frida not running'), 'warn');
+    else pills += pill(t('frida-server missing'), 'err');
+
+    setHTML(statusEl, statusCard(
+      'ok',
+      'android',
+      esc(a.model || a.serial || t('Android device')),
+      'Android ' + esc(a.android_version || '?') + ' · <span class="mono">' + esc(a.serial || '') + '</span>',
+      pills
+    ));
+
+    var size = a.current_size ? a.current_size.join('×') : '';
+    setHTML(display, size
+      ? '<strong>' + esc(size) + '</strong><span class="tag ' + (a.landscape ? 'ok' : 'warn') + '">' + esc(t(a.landscape ? 'Landscape' : 'Portrait')) + '</span>'
+      : '<span class="value-empty">' + esc(t('Unknown')) + '</span>');
+
+    setHTML(game, a.package
+      ? '<code>' + esc(a.package).replace(/\./g, '.<wbr>') + '</code>'
+      : '<span class="value-empty">' + esc(t('No game open')) + '</span>');
+
+    var hk = a.hook || {};
+    var hookHTML = '';
+    if (hk.active) {
+      hookHTML = '<span class="tag ok">' + esc(t('Active')) + '</span>' +
+        '<span class="spec-sub">PID ' + esc(hk.pid) + ' · realm ' + esc(hk.realm) + ' · patched ' + esc(hk.patched) + '</span>';
+    } else {
+      hookHTML = '<span class="value-empty">' + esc(t('Off')) + '</span>';
+    }
+    setHTML(hook, hookHTML);
+
+    var evHTML = renderEvents(hk.events);
+    setHTML(eventsEl, evHTML);
+    eventsEl.hidden = !evHTML;
+  }
+
+  function renderIos(s) {
+    var ios = s.ios || {};
+    var apps = ios.apps || [];
+    fillIos(ios);
+
+    var html;
+    if (iosNotice) {
+      html = statusCard('err', 'warn', t(iosNotice.titleKey), esc(localizeServerMessage(iosNotice.message) || t(iosNotice.fallbackKey || 'Unknown error.')));
+    } else if (!ios.available) {
+      html = statusCard('warn', 'warn', t('No Frida for Python'), t('Install the <code>frida</code> package on your computer, then reload the page to scan iOS apps.'));
+    } else if (ios.error) {
+      html = statusCard('err', 'warn', t('Could not scan iOS apps'), esc(localizeServerMessage(ios.error)));
+    } else if (ios.attached) {
+      var at = ios.attached;
+      html = statusCard(
+        'ok',
+        'ok',
+        t('Hooking') + ' ' + esc(at.name || at.identifier || t('iOS app')),
+        'PID ' + esc(at.pid) + (at.identifier ? ' · <span class="mono">' + esc(at.identifier) + '</span>' : '')
+      );
+    } else {
+      var detail = apps.length
+        ? t('{count} apps found. Choose an app and press Attach Unity 16:9 hook.', {count: String(apps.length)})
+        : t('Connect a jailbroken device running frida-server over USB, then press Scan apps.');
+      html = statusCard('violet', 'apple', t('No iOS hook attached'), detail);
+    }
+    setHTML($('iosStatus'), html);
+
+    var evEl = $('iosEvents');
+    var evHTML = ios.attached ? renderEvents(ios.attached.events) : '';
+    setHTML(evEl, evHTML);
+    evEl.hidden = !evHTML;
+
+    $('iosAttachBtn').disabled = !apps.length;
+    $('iosDetachBtn').disabled = !ios.attached;
+    $('iosScanBtn').disabled = !ios.available;
+
+    var badge = $('iosBadge');
+    if (ios.attached) { badge.textContent = t('Hook attached'); badge.className = 'badge ok'; }
+    else { badge.textContent = t('Experimental'); badge.className = 'badge violet'; }
+  }
+
+  function renderJob(j) {
+    j = j || {};
+    var jb = $('job');
+    var cls = 'job';
+    var icon = '';
+    var msg = '';
+    if (j.running) {
+      cls += ' show run';
+      icon = ICONS.loader;
+      msg = j.message ? localizeServerMessage(j.message) : t('Working…');
+    } else if (j.ok === true) {
+      cls += ' show good';
+      icon = ICONS.ok;
+      msg = j.message ? localizeServerMessage(j.message) : t('Done.');
+    } else if (j.ok === false) {
+      cls += ' show bad';
+      icon = ICONS.warn;
+      msg = j.message ? localizeServerMessage(j.message) : t(j.fallbackKey || 'Action failed.');
+    }
+    jb.className = cls;
+    if (msg) setHTML(jb, icon + '<span>' + esc(msg) + '</span>');
+    else jb.innerHTML = '';
+  }
+
+  function render() {
+    var s = state;
+    if (!s) return;
+
+    fillDevices(s.devices || [], s.serial);
+    renderAndroid(s);
+    renderIos(s);
+    renderJob(notice || s.job || {});
+
+    var j = s.job || {};
+    var running = !!j.running;
+    $('landBtn').disabled = running || !s.android;
+    $('portBtn').disabled = running || !s.android;
+    $('resSel').disabled = running;
+    $('refreshBtn').disabled = running;
+    $('deviceSel').disabled = running;
+    document.querySelectorAll('input[name=mode]').forEach(function (r) { r.disabled = running; });
+
+    var resolutions = s.resolutions || [];
+    var resSel = $('resSel');
+    var resSig = resolutions.map(function (r) { return r.id + '|' + r.label; }).join('~');
+    if (resSel.dataset.sig !== resSig) {
+      var prev = resSel.value;
+      resSel.dataset.sig = resSig;
+      resSel.innerHTML = resolutions.map(function (r) {
+        return '<option value="' + esc(r.id) + '">' + esc(r.label) + '</option>';
+      }).join('');
+      if (prev && resolutions.some(function (r) { return r.id === prev; })) resSel.value = prev;
+    }
+
+    var logs = s.logs || [];
+    var lg = $('logs');
+    var stick = lg.scrollTop + lg.clientHeight >= lg.scrollHeight - 28;
+    lg.textContent = localizeLogs(logs).join('\n') || t('No activity yet.');
+    lg.classList.toggle('is-empty', logs.length === 0);
+    $('logCount').textContent = String(logs.length);
+    $('copyLogs').disabled = logs.length === 0;
+    if (stick) lg.scrollTop = lg.scrollHeight;
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) { el.innerHTML = t(el.dataset.i18nHtml); });
+    document.querySelectorAll('[data-i18n-title]').forEach(function (el) { el.title = t(el.dataset.i18nTitle); });
+    document.querySelectorAll('[data-i18n-aria]').forEach(function (el) { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    document.querySelectorAll('.lang-btn').forEach(function (btn) {
+      var active = btn.dataset.lang === lang;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (connectionOnline === false) {
+      if (state) render();
+      showOffline(connectionError);
+      return;
+    }
+    setConnection(connectionOnline);
+    if (state) render();
+  }
+
+  function syncModeSelection() {
+    var checked = document.querySelector('input[name=mode]:checked');
+    modeVal = checked ? checked.value : 'hook';
+    document.querySelectorAll('.mode-option').forEach(function (label) {
+      var input = label.querySelector('input');
+      label.classList.toggle('selected', !!(input && input.checked));
+    });
+  }
+
+  async function refresh() {
+    try {
+      var r = await fetch('/api/state', {cache: 'no-store'});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      state = await r.json();
+      connectionError = '';
+      setConnection(true);
+      render();
+    } catch (e) {
+      showOffline(String(e && e.message ? e.message : e));
+    }
+  }
+
+  document.querySelectorAll('.lang-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.dataset.lang === 'vi' ? 'vi' : 'en';
+      if (next === lang) return;
+      lang = next;
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      applyLanguage();
+    });
+  });
+
+  document.querySelectorAll('input[name=mode]').forEach(function (r) {
+    r.addEventListener('change', syncModeSelection);
+  });
+  syncModeSelection();
+
+  $('refreshBtn').onclick = async function () {
+    notice = null;
+    await api('/api/refresh');
+    await refresh();
+  };
+
+  $('deviceSel').onchange = async function () {
+    notice = null;
+    await api('/api/select', {serial: $('deviceSel').value});
+    await refresh();
+  };
+
+  $('landBtn').onclick = async function () {
+    notice = null;
+    var res = await api('/api/landscape', {
+      mode: modeVal,
+      serial: $('deviceSel').value,
+      resolution: $('resSel').value || '1080p'
+    });
+    if (!res.ok) notice = {ok: false, message: res.message || '', fallbackKey: 'Could not start landscape switch.'};
+    await refresh();
+  };
+
+  $('portBtn').onclick = async function () {
+    notice = null;
+    var res = await api('/api/portrait', {serial: $('deviceSel').value});
+    if (!res.ok) notice = {ok: false, message: res.message || '', fallbackKey: 'Could not start portrait switch.'};
+    await refresh();
+  };
+
+  $('iosScanBtn').onclick = async function () {
+    iosNotice = null;
+    try {
+      var r = await fetch('/api/ios/apps', {cache: 'no-store'});
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      state = await r.json();
+      connectionError = '';
+      setConnection(true);
+      render();
+    } catch (e) {
+      iosNotice = {titleKey: 'Could not scan iOS apps', message: String(e && e.message ? e.message : e)};
+      if (state) render();
+    }
+  };
+
+  $('iosAttachBtn').onclick = async function () {
+    iosNotice = null;
+    var pid = parseInt($('iosSel').value, 10);
+    if (!pid) return;
+    var apps = (state && state.ios && state.ios.apps) || [];
+    var app = apps.find(function (x) { return x.pid === pid; }) || {};
+    var res = await api('/api/ios/attach', {
+      pid: pid,
+      identifier: app.identifier || '',
+      name: app.name || '',
+      rotate_os: $('iosRotateOs').checked
+    });
+    if (!res.ok) iosNotice = {titleKey: 'Could not attach iOS hook', message: res.message || '', fallbackKey: 'Unknown error.'};
+    await refresh();
+  };
+
+  $('iosDetachBtn').onclick = async function () {
+    iosNotice = null;
+    await api('/api/ios/detach');
+    await refresh();
+  };
+
+  $('copyLogs').onclick = async function () {
+    var btn = $('copyLogs');
+    var label = btn.querySelector('span');
+    var text = (state && state.logs && state.logs.length) ? localizeLogs(state.logs).join('\n') : '';
+    if (!text) return;
+    var copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch (e) {}
+    if (!copied) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        ta.remove();
+      } catch (e) {}
+    }
+    label.textContent = copied ? t('Copied') : t('Copy failed');
+    btn.classList.toggle('copied', copied);
+    setTimeout(function () { label.textContent = t('Copy'); btn.classList.remove('copied'); }, 1600);
+  };
+
+  $('quitBtn').onclick = async function () {
+    if (!confirm(t('Turn off Auto Rotation? Hooks will be detached.'))) return;
+    try { await fetch('/api/quit', {method: 'POST'}); } catch (e) {}
+    document.body.innerHTML = '<div class="shutdown"><div class="shutdown-card">' +
+      '<div class="shutdown-icon">' + ICONS.ok + '</div>' +
+      '<h2>' + esc(t('Auto Rotation stopped')) + '</h2><p>' + esc(t('You can close this tab now.')) + '</p></div></div>';
+  };
+
+  applyLanguage();
+  refresh();
+  setInterval(refresh, 1500);
+})();
+</script>
+</body>
+</html>

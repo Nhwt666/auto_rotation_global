@@ -21,6 +21,7 @@
 - **Deep Unity hook** (`SafeAreaProvider.widestResolution` → 16:9) so the game itself lays out across the whole screen — no hot-rotate stretching, no bitmap resampling.
 - **Real 2K / 4K upscaling** through `wm size` + `wm density` (FHD 1920×1080 · 2K 2560×1440 · 4K 3840×2160).
 - **One-click web dashboard** with device auto-discovery, foreground-game detection, live status and logs.
+- **English-first dashboard with Vietnamese support** — switch between **EN** and **VI** in the header; the choice is remembered in the browser.
 - **Main-thread Start hook** — new `SafeAreaProvider` instances are patched as each screen is created; no racy polling, stable through Title → Home → Characters → Battle.
 - **Auto setup**: finds ADB/emulators, starts `frida-server`, auto-selects Frida realm (`emulated` for arm64-on-houdini, `native` otherwise).
 
@@ -48,10 +49,10 @@ Grab the latest files from the **[Releases](https://github.com/Nhwt666/auto_rota
 1. Start your emulator (MuMuPlayer 15 was used for verification) and launch the game **in portrait** first.
 2. Unzip `AutoRotation-Global-Windows-x64.zip` and run `AutoRotationGlobal.exe`.
 3. The dashboard opens at `http://127.0.0.1:8765/` (the console also prints a `Mobile (PC in LAN): http://<ip>:8765/` URL).
-4. Pick the device, choose a render resolution (FHD / 2K / 4K) and mode, press **↻ Chuyển Sang Ngang** (Go Landscape).
+4. Pick the device, choose a render resolution (FHD / 2K / 4K) and mode, press **Switch to landscape** (switch to **VI** for **Chuyển sang ngang**).
    - *Unity hook* mode cold-restarts the game at the chosen resolution and attaches Frida (~30–70 s).
    - Keep the console window / tool open while playing — closing it removes the hook.
-5. Press **↺ Về Dọc** to restore the original display.
+5. Press **Back to portrait** to restore the original display.
 
 > For the deep hook: enable `adb root` (or a rooted device) and put `frida-server` (x86_64 / arm64, ≥ 17.2) at `/data/local/tmp/frida-server`. The tool starts it automatically if it is not running.
 
@@ -156,7 +157,7 @@ py mobile/android/build_apk.py --sdk <ANDROID_SDK> --out dist/AutoRotation-Globa
 - Games that lock their viewport with `Camera.rect`, `Screen.SetResolution` or custom CanvasScaler logic need a generic Unity engine hook (`unity_generic.js` — planned).
 - iOS: unsigned IPA; deep hook needs jailbreak + Frida, UIKit rotation is experimental.
 - Frida can be detected by anti-cheat — use a secondary account if unsure.
-- `frida-server` and `wm size/density` overrides remain active until you press **↺ Về Dọc** (or kill frida-server).
+- `frida-server` and `wm size/density` overrides remain active until you press **Back to portrait** (or kill frida-server).
 
 ## License
 
